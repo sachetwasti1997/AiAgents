@@ -37,10 +37,14 @@ def prepare_chunks_to_vector_mapping(
     chunked_document_embed = {}
     chunked_document_text = {}
     print('Started chunking, and create embeddings for them!')
-    for chunk in chunked_document:     
+    indx = 0
+    print(f"The total number of chunks to process: {len(chunked_document)}")
+    for chunk in chunked_document: 
+        print(f"Processing chunk number: {indx}")    
         embedding = get_embedding(client, chunk['text'])
         chunked_document_embed[chunk['chunk_id']] = embedding
         chunked_document_text[chunk['chunk_id']] = chunk['text']
+        indx += 1
     return {'embed_map': chunked_document_embed, 'text_map': chunked_document_text}
 
 def pdf_to_chunks(
@@ -65,13 +69,6 @@ def pdf_to_chunks(
         overlap_words=overlap_words
     )
 
-def user_query(
-        client: OpenAI
-):
-    user_query = input('Enter the query related to your document, that you want to know: ')
-    query_embedding = get_embedding(client, user_query)
-    return [query_embedding, user_query]
-
 
 def get_user_input_doc_chunking(
         client: OpenAI,
@@ -79,7 +76,7 @@ def get_user_input_doc_chunking(
         overlap_words: int = 90
 ):
     file_name = input("Upload the input file to this location /Users/sachetwasti/ai-agents-dev/retrival_augmented_generation/docs, and provide file name: ")
-    file_location = f"/Users/sachetwasti/ai-agents-dev/retrival_augmented_generation/docs{file_name}"
+    file_location = f"/Users/sachetwasti/ai-agents-dev/retrival_augmented_generation/docs/{file_name}"
     chunked_document = []
     if file_name.find(".pdf") > 0:
         chunked_document = pdf_to_chunks(file_location)
@@ -93,23 +90,43 @@ def get_user_input_doc_chunking(
             target_words=target_words,
             overlap_words=overlap_words
         )
+
+    # for val in chunked_document:
+    #     print(f"ID: {val['chunk_id']}")
+    #     print("TEXT: "+val['text'][:100]+"...")
+    #     print(f"COUNT: {val['word_count']}")
+    #     print("-"*40)
+
     chunking = prepare_chunks_to_vector_mapping(client, chunked_document)
+
+    # text_chunking = chunking['text_map']
+    # text_embedding = chunking['embed_map']
+
+    # print(text_embedding[0][:100])
+
     print("Completed chunking the document!")
     return chunking
 
 def find_top_close_embeddings(
-        doc_embedding: Dict,
+        doc_embedding,
         user_embed,
         top_k: int = 5,
         min_score = 0.35
 ):
     scored = []
-    for cid, embedding in doc_embedding:
+    # print(doc_embedding[0][:100])
+    for cid, embedding in doc_embedding.items():
+        # print(f"THE DOC EMBEDDING: {embedding[:10]}")
         score = float(np.dot(user_embed, embedding))
+        # print(f"THE CID {cid}")
         if score >= min_score:
-            scored.append((embedding, cid))
+            # print(f"THE SCORE: {score}")
+            scored.append((score, cid))
+            # print(scored)
+            # print(scored[1])
 
     scored.sort(key=lambda x: x[0], reverse=True)
+    print(scored[:top_k])
     return scored[:top_k]
 
 def ai_session(
@@ -118,26 +135,52 @@ def ai_session(
     msgs = []
     msgs.append({
         "role": "system",
-        "content": "You are a Q&A supporter answer any user questions related to the text provided"
+        "content": "You are a Q&A supporter, answer any user questions related to the text provided"
     })
-    chunking = get_user_input_doc_chunking(client=client)
-    user_embed = user_query(client)
-    text_chunking = chunking['text_map']
-    cids = find_top_close_embeddings(doc_embedding=chunking['embed_map'], user_embed=user_embed[0])
-    joined_context = ""
-    for cid in cids:
-        joined_context.join("\n\n")
-        joined_context.join(text_chunking[cid[1]])
-    prompt = f"""
-        Answer the question using the following information only
-        Context: {joined_context},
-        Question: {user_embed[1]}
-    """
+    quit_list = ['Q', 'q']
+    while True:
+        user_input = input("Enter 'Y/y' if you want to provide a new book for Q&A, or else enter Q/q to quit: ")
+        if user_input in quit_list:
+            break
+        elif user_input in ['Y','y']:
+            chunking = get_user_input_doc_chunking(client=client)
+            text_chunking = chunking['text_map']
+            text_embedding = chunking['embed_map']
+            
+            while True:
+                user_input_query = input('Enter your query for this book or "Q/q" to quit: ')
+                if user_input_query in quit_list:
+                    return
+                query_embedding = get_embedding(client, user_input_query)
+                print(f"THE QUERY EMBEDDING: {query_embedding[:10]}")
+                cids = find_top_close_embeddings(doc_embedding=text_embedding, user_embed=query_embedding)
+                joined_context = ""
+                print(f"The CIDs received {cids}")
+                for cid in cids:
+                    print(f"LOOKING CHUNK NUMBER: {text_chunking[cid[1]][:100]}")
+                    joined_context += text_chunking[cid[1]]
+                    joined_context += "\n\n"
+                # print(joined_context)
+                prompt = f"""
+                    Answer the question using the following information only
+                    Context: {joined_context},
+                    Question: {user_input_query}
+                """  
+                msgs.append({
+                        "role": "user",
+                        "content": prompt
+                })
+                response = client.chat.completions.create(
+                    model=os.getenv("MODEL"),
+                    messages=msgs
+                ).choices[0].message.content
+                print(response)
+                msgs.pop()
+                print("-"*40)
 
-    msgs.append({
-        "role": "user",
-        "content": prompt
-    })
-
+if __name__ == '__main__':
+    client = connect_client()
+    ai_session(client)
+    client.close()
     
 
