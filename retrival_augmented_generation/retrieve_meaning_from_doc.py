@@ -40,7 +40,7 @@ def prepare_chunks_to_vector_mapping(
     indx = 0
     print(f"The total number of chunks to process: {len(chunked_document)}")
     for chunk in chunked_document: 
-        print(f"Processing chunk number: {indx}")    
+        print(f"Percentage Complete: {((indx+1)/len(chunked_document))*100}")    
         embedding = get_embedding(client, chunk['text'])
         chunked_document_embed[chunk['chunk_id']] = embedding
         chunked_document_text[chunk['chunk_id']] = chunk['text']
@@ -75,8 +75,8 @@ def get_user_input_doc_chunking(
         target_words: int = 500,
         overlap_words: int = 90
 ):
-    file_name = input("Upload the input file to this location /Users/sachetwasti/ai-agents-dev/retrival_augmented_generation/docs, and provide file name: ")
-    file_location = f"/Users/sachetwasti/ai-agents-dev/retrival_augmented_generation/docs/{file_name}"
+    file_name = input("Upload the input file to this location /Users/swasti/AgenticAI/AiAgents/retrival_augmented_generation/docs/, and provide file name: ")
+    file_location = f"/Users/swasti/AgenticAI/AiAgents/retrival_augmented_generation/docs/{file_name}"
     chunked_document = []
     if file_name.find(".pdf") > 0:
         chunked_document = pdf_to_chunks(file_location)
