@@ -1,5 +1,6 @@
 from openai import OpenAI
 from dotenv import load_dotenv
+from pathlib import Path
 import pymupdf
 
 from chunker import chunk_large_document
@@ -68,7 +69,8 @@ def get_user_input_create_embedding(client: OpenAI):
 
     print("This AI model supports Q&A for the books that you uploaded!")
     book = input("Upload your book into this location, /Users/swasti/AgenticAI/AiAgents/rag_with_chunking/docs, and enter its name: ")
-    book_location = f"/Users/swasti/AgenticAI/AiAgents/rag_with_chunking/docs/{book}"
+    project_dir = Path(__file__).resolve().parent
+    book_location = f"{project_dir}/docs/{book}"
     chunks = {}
     if book.find(".pdf") > 0 or book.find(".PDF") > 0:
         chunks = read_pdf(book_location)

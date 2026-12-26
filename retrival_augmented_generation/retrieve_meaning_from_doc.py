@@ -4,6 +4,7 @@ from document_splitter import chunk_document
 from openai import OpenAI
 from dotenv import load_dotenv
 import numpy as np
+from pathlib import Path
 #allows  to load environment variables from a .env file
 
 import os
@@ -76,7 +77,9 @@ def get_user_input_doc_chunking(
         overlap_words: int = 90
 ):
     file_name = input("Upload the input file to this location /Users/swasti/AgenticAI/AiAgents/retrival_augmented_generation/docs/, and provide file name: ")
-    file_location = f"/Users/swasti/AgenticAI/AiAgents/retrival_augmented_generation/docs/{file_name}"
+    project_dir = Path(__file__).resolve().parent
+    file_location = f"{project_dir}/docs/{file_name}"
+    # file_location = f"/Users/swasti/AgenticAI/AiAgents/retrival_augmented_generation/docs/{file_name}"
     chunked_document = []
     if file_name.find(".pdf") > 0:
         chunked_document = pdf_to_chunks(file_location)
