@@ -74,3 +74,30 @@ def keyword_score(
         return 0.0
     matches = (query_words&text_words)
     return len(matches)/len(query_words)
+
+def keyword_score_chroma(
+    query: set,
+    text: str
+):
+    text = text.translate(str.maketrans("", "", string.punctuation))
+    query = query.translate(str.maketrans("", "", string.punctuation))
+    
+    text_words = set(
+        text.lower().split()
+    )
+    query_words = set(
+        query.lower().split()
+    ) 
+
+    if not query_words:
+        return 0.0
+    matches = (query_words&text_words)
+    return len(matches)/len(query_words)
+
+def calculate_combined_score(
+    k_score: int,
+    s_score: int,
+    k_weight: float = 0.3,
+    s_weight: float = 0.7
+):
+    return (k_score*k_weight + s_score*s_weight)

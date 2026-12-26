@@ -11,6 +11,7 @@ def re_ranker(
     # print(f"{candidates}")
     scored = []
     for candidate in candidates:
+        print("RERANKING")
         prompt = f"""
         
             You are a document relevance evaluator.
@@ -40,8 +41,8 @@ def re_ranker(
             **candidate,
             "re_rank": score
         })
-    print(scored)
-        # scored.sort(key=lambda item: item["re_rank"], reverse=True)
+    # print(scored)
+    scored.sort(key=lambda item: item["re_rank"], reverse=True)
     scored = scored[:top_k]
         # print(scored)
     return scored

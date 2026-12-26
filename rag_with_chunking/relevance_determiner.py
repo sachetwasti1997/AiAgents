@@ -41,7 +41,7 @@ def re_ranker(
             "re_rank": score
         })
         # print(scored)
-        scored.sort(key=lambda item: item["re_rank"], reverse=True)
-        scored = scored[:top_k]
+    scored.sort(key=lambda item: item["re_rank"], reverse=True)
+    scored = scored[:top_k]
         # print(scored)
-        return scored
+    return scored
