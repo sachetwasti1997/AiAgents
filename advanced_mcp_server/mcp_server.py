@@ -17,10 +17,16 @@ def current_date_time():
 
 @mcp.tool
 def roll_dice():
+    """
+    Generate a random number between and including 1 and 6 so that we can stimulate a dice roll
+    """
     return randint(1, 6)
 
 @mcp.tool
 def create_password(length=12):
+    """
+    Generate a unique password that can be used as secret text
+    """
     characters = (
         string.ascii_letters+
         string.digits+
