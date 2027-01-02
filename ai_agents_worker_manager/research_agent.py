@@ -13,8 +13,6 @@ def connect_client():
 
 def research(task):
 
-    client = connect_client()
-
     prompt = f"""
         You are a research agent.
         Your job is to provide a research on the following task,
@@ -25,7 +23,9 @@ def research(task):
         3. Relevant examples
         Keep the response concise and useful for another AI Agent to follow
     """
-    res = client.chat.completions.create(
+    try:
+        client = connect_client()
+        res = client.chat.completions.create(
         model=os.getenv("MODEL"),
         messages=[
             {
@@ -33,6 +33,8 @@ def research(task):
                 "content": prompt
             }
         ]
-    )
+        )
+    finally:
+        client.close()
 
     return res.choices[0].message.content

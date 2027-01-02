@@ -1,9 +1,10 @@
 
-def create_state():
+def create_state(task):
     return {
-        "task": "",
+        "task": task,
         "research": "",
         "code": "",
         "review": "",
-        "history": []
+        "history": [],
+        "revisions": 0
     }

@@ -13,8 +13,6 @@ def connect_client():
 
 def review(task, code):
 
-    client = connect_client()
-
     prompt = f"""
         Review the following solution, to the given task.
 
@@ -27,9 +25,23 @@ def review(task, code):
         3. Logic
         4. Missing issues
         5. Possible Improvements
+        Return only valid Json in following format:
+        {{
+            "status": "approved",
+            "feedback": "The solution is correct"
+        }}
+        OR
+        {{
+            "status": "needs_revision",
+            "feedback": "Explain what needs to change"
+        }}
+        Use "approved" as status only when the solution is acceptable.
+        Use "needs_revision" as status when the solution requires correction.
     """
 
-    res = client.chat.completions.create(
+    try:
+        client = connect_client()
+        res = client.chat.completions.create(
                 model=os.getenv("MODEL"),
                 messages=[
                     {
@@ -38,5 +50,9 @@ def review(task, code):
                     }
                 ]
             )
+    finally:
+        client.close()
+
+    print(f"\nREVIEW RESULT {res.choices[0].message.content[0:100]}...")
         
     return res.choices[0].message.content
